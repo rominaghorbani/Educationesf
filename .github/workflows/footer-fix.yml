@@ -1,0 +1,46 @@
+name: Apply the two footer-only edits
+
+on:
+  push:
+    branches:
+      - footer-update-2027-01-01
+    paths:
+      - .github/workflows/footer-fix.yml
+
+permissions:
+  contents: write
+
+jobs:
+  patch-footer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the working branch
+        uses: actions/checkout@v4
+        with:
+          ref: footer-update-2027-01-01
+      - name: Apply only the two requested text changes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text(encoding="utf-8")
+          credit = '<p class="fst fcr">طراحی و توسعه وب‌سایت: رومینا قربانی</p>'
+          old_date = 'آخرین بروزرسانی: ۲۶ آبان ۱۴۰۵'
+          new_date = 'آخرین بروزرسانی: ۱۱ دی ۱۴۰۵'
+          if s.count(credit) != 1:
+              raise SystemExit("STOP: footer credit count is not exactly one")
+          if s.count(old_date) != 1:
+              raise SystemExit("STOP: old footer date count is not exactly one")
+          s = s.replace(credit, "", 1).replace(old_date, new_date, 1)
+          if credit in s or s.count(new_date) != 1:
+              raise SystemExit("STOP: post-edit validation failed")
+          p.write_text(s, encoding="utf-8")
+          PY
+      - name: Commit the footer-only change
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html
+          git diff --cached --check
+          git commit -m "Update footer date and remove developer credit"
+          git push origin HEAD:footer-update-2027-01-01
