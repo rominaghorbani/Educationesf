@@ -44,3 +44,5 @@ jobs:
           git diff --cached --check
           git commit -m "Update footer date and remove developer credit"
           git push origin HEAD:footer-update-2027-01-01
+
+# Trigger guarded footer patch after workflow registration.
